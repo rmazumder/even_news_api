@@ -1,0 +1,12 @@
+name = "news-api"
+main = "src/index.ts"
+compatibility_date = "2026-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "news_db"
+# database_id is replaced with the real one from `wrangler d1 create news_db` (Task 11).
+# For local-only operations wrangler ignores this value; the UUID-shaped placeholder
+# keeps wrangler's schema validation happy.
+database_id = "00000000-0000-0000-0000-000000000000"
