@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { ZodError } from "zod";
 import health from "./routes/health";
+import news from "./routes/news";
 
 export type Env = {
   DB: D1Database;
@@ -11,6 +12,7 @@ export type Env = {
 const app = new Hono<{ Bindings: Env }>();
 
 app.route("/", health);
+app.route("/", news);
 
 app.notFound((c) =>
   c.json({ error: "not_found", message: `No route for ${c.req.method} ${c.req.path}` }, 404),
