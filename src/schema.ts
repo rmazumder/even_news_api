@@ -19,6 +19,8 @@ export const newsBatchInputSchema = z
   .union([newsItemInputSchema, z.array(newsItemInputSchema).min(1).max(100)])
   .transform((v) => (Array.isArray(v) ? v : [v]));
 
+export type NewsBatchInput = z.infer<typeof newsBatchInputSchema>;
+
 export const listQuerySchema = z.object({
   category: z.string().min(1).max(50).transform(normalizeCategory).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(20),

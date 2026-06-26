@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { normalizeCategory, newsItemInputSchema, newsBatchInputSchema } from "../src/schema";
+import { normalizeCategory, newsItemInputSchema, newsBatchInputSchema, listQuerySchema } from "../src/schema";
 
 describe("normalizeCategory", () => {
   it("lowercases the input", () => {
@@ -60,8 +60,13 @@ describe("newsBatchInputSchema", () => {
   });
 
   it("accepts an array of objects", () => {
-    const parsed = newsBatchInputSchema.parse([valid, valid]);
+    const parsed = newsBatchInputSchema.parse([
+      { ...valid, category: "Tech" },
+      { ...valid, category: "  SPORTS " },
+    ]);
     expect(parsed.length).toBe(2);
+    expect(parsed[0].category).toBe("tech");
+    expect(parsed[1].category).toBe("sports");
   });
 
   it("rejects more than 100 items", () => {
@@ -71,5 +76,34 @@ describe("newsBatchInputSchema", () => {
 
   it("rejects an empty array", () => {
     expect(() => newsBatchInputSchema.parse([])).toThrow();
+  });
+});
+
+describe("listQuerySchema", () => {
+  it("applies defaults when fields are absent", () => {
+    const parsed = listQuerySchema.parse({});
+    expect(parsed.limit).toBe(20);
+    expect(parsed.offset).toBe(0);
+    expect(parsed.category).toBeUndefined();
+  });
+
+  it("coerces string limit and offset to numbers", () => {
+    const parsed = listQuerySchema.parse({ limit: "5", offset: "10" });
+    expect(parsed.limit).toBe(5);
+    expect(parsed.offset).toBe(10);
+  });
+
+  it("normalizes category through optional transform", () => {
+    const parsed = listQuerySchema.parse({ category: "  TECH " });
+    expect(parsed.category).toBe("tech");
+  });
+
+  it("rejects out-of-range limit", () => {
+    expect(() => listQuerySchema.parse({ limit: 101 })).toThrow();
+    expect(() => listQuerySchema.parse({ limit: 0 })).toThrow();
+  });
+
+  it("rejects negative offset", () => {
+    expect(() => listQuerySchema.parse({ offset: -1 })).toThrow();
   });
 });
