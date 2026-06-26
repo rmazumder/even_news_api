@@ -65,8 +65,8 @@ describe("newsBatchInputSchema", () => {
       { ...valid, category: "  SPORTS " },
     ]);
     expect(parsed.length).toBe(2);
-    expect(parsed[0].category).toBe("tech");
-    expect(parsed[1].category).toBe("sports");
+    expect(parsed[0]!.category).toBe("tech");
+    expect(parsed[1]!.category).toBe("sports");
   });
 
   it("rejects more than 100 items", () => {

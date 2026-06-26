@@ -65,7 +65,9 @@ export async function listNews(db: D1Database, q: ListInput): Promise<ListResult
     .prepare(`SELECT COUNT(*) AS n FROM news ${where}`)
     .bind(...totalBindings);
 
-  const [itemsRes, totalRes] = await db.batch<NewsRow | { n: number }>([itemsStmt, totalStmt]);
+  const batchRes = await db.batch<NewsRow | { n: number }>([itemsStmt, totalStmt]);
+  const itemsRes = batchRes[0]!;
+  const totalRes = batchRes[1]!;
   return {
     items: (itemsRes.results ?? []) as NewsRow[],
     total: ((totalRes.results?.[0] as { n: number } | undefined)?.n) ?? 0,
