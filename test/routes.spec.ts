@@ -178,3 +178,20 @@ describe("POST /news", () => {
     expect(res.status).toBe(400);
   });
 });
+
+describe("GET /categories", () => {
+  it("returns counts sorted by count desc then name asc", async () => {
+    await env.DB.prepare("DELETE FROM news").run();
+    await insertNews(env.DB, [
+      { id: "01J9000000000000000000D", title: "x", body: "x", url: "https://x", source: "s", category: "tech",   published_at: "2026-06-23T10:00:00Z" },
+      { id: "01J9000000000000000000E", title: "x", body: "x", url: "https://x", source: "s", category: "tech",   published_at: "2026-06-23T10:00:00Z" },
+      { id: "01J9000000000000000000F", title: "x", body: "x", url: "https://x", source: "s", category: "sports", published_at: "2026-06-23T10:00:00Z" },
+    ]);
+    const res = await SELF.fetch("https://x/categories");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual([
+      { category: "tech",   count: 2 },
+      { category: "sports", count: 1 },
+    ]);
+  });
+});
