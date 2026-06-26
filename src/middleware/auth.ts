@@ -1,11 +1,13 @@
+import type { MiddlewareHandler } from "hono";
+
+const enc = new TextEncoder();
+
 export function timingSafeEqual(a: Uint8Array, b: Uint8Array): boolean {
   if (a.byteLength !== b.byteLength) return false;
   let diff = 0;
   for (let i = 0; i < a.byteLength; i++) diff |= a[i]! ^ b[i]!;
   return diff === 0;
 }
-
-import type { MiddlewareHandler } from "hono";
 
 type Env = { Bindings: { API_KEY: string } };
 
@@ -19,7 +21,6 @@ export function requireApiKey(): MiddlewareHandler<Env> {
     if (!provided) {
       return c.json({ error: "unauthorized", message: "Missing API key." }, 401);
     }
-    const enc = new TextEncoder();
     if (!timingSafeEqual(enc.encode(provided), enc.encode(expected))) {
       return c.json({ error: "unauthorized", message: "Invalid API key." }, 401);
     }

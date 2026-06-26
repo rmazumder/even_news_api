@@ -39,6 +39,7 @@ describe("requireApiKey", () => {
       new Request("http://x/protected", { headers: { Authorization: "Bearer wrong" } }),
     );
     expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ error: "unauthorized", message: expect.any(String) });
   });
 
   it("accepts correct Bearer token", async () => {
