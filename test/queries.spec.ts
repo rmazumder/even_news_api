@@ -1,6 +1,6 @@
-import { describe, it, expect, beforeAll, beforeEach } from "vitest";
+import { describe, it, expect, beforeAll } from "vitest";
 import { env, applyD1Migrations } from "cloudflare:test";
-import { insertNews, getNewsById } from "../src/db/queries";
+import { insertNews, getNewsById, listNews, getCategoryCounts } from "../src/db/queries";
 
 declare module "cloudflare:test" {
   interface ProvidedEnv {
@@ -79,10 +79,8 @@ describe("insertNews + getNewsById", () => {
 });
 
 // ---------------------------------------------------------------------------
-// listNews – import is added after implementation step
+// listNews
 // ---------------------------------------------------------------------------
-import { listNews } from "../src/db/queries";
-
 describe("listNews", () => {
   beforeAll(async () => {
     await env.DB.prepare("DELETE FROM news").run();
@@ -121,8 +119,6 @@ describe("listNews", () => {
 // ---------------------------------------------------------------------------
 // getCategoryCounts
 // ---------------------------------------------------------------------------
-import { getCategoryCounts } from "../src/db/queries";
-
 describe("getCategoryCounts", () => {
   beforeAll(async () => {
     await env.DB.prepare("DELETE FROM news").run();
