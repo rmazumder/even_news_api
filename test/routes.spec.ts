@@ -112,3 +112,69 @@ describe("GET /news/:id", () => {
     expect(await res.json()).toEqual({ error: "not_found", message: expect.any(String) });
   });
 });
+
+const KEY = "test-secret"; // matches vitest.config.ts bindings.API_KEY
+
+function postNews(body: unknown, headers: Record<string, string> = {}) {
+  return SELF.fetch("https://x/news", {
+    method: "POST",
+    headers: { "content-type": "application/json", ...headers },
+    body: JSON.stringify(body),
+  });
+}
+
+describe("POST /news", () => {
+  beforeEach(async () => {
+    await env.DB.prepare("DELETE FROM news").run();
+  });
+
+  const valid = {
+    title: "A", body: "B", url: "https://x/a",
+    source: "s", category: "Tech", published_at: "2026-06-23T10:00:00Z",
+  };
+
+  it("rejects without key", async () => {
+    const res = await postNews(valid);
+    expect(res.status).toBe(401);
+  });
+
+  it("rejects with wrong key", async () => {
+    const res = await postNews(valid, { Authorization: "Bearer wrong" });
+    expect(res.status).toBe(401);
+  });
+
+  it("inserts a single object with correct key (Bearer)", async () => {
+    const res = await postNews(valid, { Authorization: `Bearer ${KEY}` });
+    expect(res.status).toBe(201);
+    const body = await res.json<any>();
+    expect(body.created).toBe(1);
+    expect(body.ids.length).toBe(1);
+
+    const get = await SELF.fetch(`https://x/news/${body.ids[0]}`);
+    const row = await get.json<any>();
+    expect(row.title).toBe("A");
+    expect(row.category).toBe("tech"); // normalized
+  });
+
+  it("inserts an array with correct key (X-API-Key)", async () => {
+    const res = await postNews([valid, valid, valid], { "X-API-Key": KEY });
+    expect(res.status).toBe(201);
+    const body = await res.json<any>();
+    expect(body.created).toBe(3);
+    expect(body.ids.length).toBe(3);
+  });
+
+  it("returns 400 on missing fields", async () => {
+    const res = await postNews({ title: "x" }, { Authorization: `Bearer ${KEY}` });
+    expect(res.status).toBe(400);
+    const body = await res.json<any>();
+    expect(body.error).toBe("validation_error");
+    expect(body.details).toBeDefined();
+  });
+
+  it("returns 400 on >100-item array", async () => {
+    const big = Array.from({ length: 101 }, () => valid);
+    const res = await postNews(big, { Authorization: `Bearer ${KEY}` });
+    expect(res.status).toBe(400);
+  });
+});
