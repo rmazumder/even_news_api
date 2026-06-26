@@ -92,3 +92,23 @@ describe("GET /news", () => {
     expect(body.error).toBe("validation_error");
   });
 });
+
+describe("GET /news/:id", () => {
+  beforeEach(async () => {
+    await seed();
+  });
+
+  it("returns the item when it exists", async () => {
+    const res = await SELF.fetch("https://x/news/01J9000000000000000000A");
+    expect(res.status).toBe(200);
+    const body = await res.json<any>();
+    expect(body.id).toBe("01J9000000000000000000A");
+    expect(body.title).toBe("T1");
+  });
+
+  it("returns 404 with envelope when missing", async () => {
+    const res = await SELF.fetch("https://x/news/01J9000000000000000000Z");
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ error: "not_found", message: expect.any(String) });
+  });
+});
