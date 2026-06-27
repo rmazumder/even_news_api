@@ -10,6 +10,14 @@ export const newsItemInputSchema = z.object({
   url: z.string().url(),
   source: z.string().min(1).max(200),
   category: z.string().min(1).max(50).transform(normalizeCategory),
+  // Pre-rendered Even G2 thumbnail: base64 of raw 4-bit packed greyscale pixels
+  // (2 px/byte, row-major). The importer produces this; clients send the display
+  // bytes straight to `updateImageRawData`. Optional — not every item has an image.
+  thumbnail: z
+    .string()
+    .regex(/^[A-Za-z0-9+/]+={0,2}$/, "thumbnail must be base64")
+    .max(60_000)
+    .optional(),
   published_at: z.string().datetime({ offset: true }),
 });
 

@@ -39,6 +39,7 @@ app.post("/news", requireApiKey(), async (c) => {
     url: it.url,
     source: it.source,
     category: it.category,
+    thumbnail: it.thumbnail ?? null,
     published_at: it.published_at,
   }));
   await insertNews(c.env.DB, rows);

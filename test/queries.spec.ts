@@ -20,6 +20,7 @@ const MIGRATION_SQL_QUERIES = [
     url          TEXT NOT NULL,
     source       TEXT NOT NULL,
     category     TEXT NOT NULL,
+    thumbnail    TEXT,
     published_at TEXT NOT NULL,
     created_at   TEXT NOT NULL DEFAULT (datetime('now'))
   )`,
@@ -75,6 +76,15 @@ describe("insertNews + getNewsById", () => {
     const row = await getNewsById(env.DB, sampleRow.id);
     expect(row).toMatchObject(sampleRow);
     expect(row?.created_at).toBeTruthy();
+    expect(row?.thumbnail).toBeNull(); // omitted on insert -> stored as NULL
+  });
+
+  it("persists a base64 thumbnail when provided", async () => {
+    const id = "01J9TESTID0000000000000099";
+    const thumbnail = "EjRWeBI0Vng=";
+    await insertNews(env.DB, [{ ...sampleRow, id, thumbnail }]);
+    const row = await getNewsById(env.DB, id);
+    expect(row?.thumbnail).toBe(thumbnail);
   });
 });
 

@@ -71,6 +71,23 @@ Response:
 { "created": 1, "ids": ["01J9..."] }
 ```
 
+### Thumbnails (Even G2)
+
+Items may carry an optional `thumbnail`: a base64 string of the deal image
+pre-rendered for the Even G2 display — **144×144, 4-bit greyscale (16 shades),
+packed 2 pixels per byte** (high nibble = left pixel, row-major). Clients can
+hand the decoded bytes straight to the glasses SDK's `updateImageRawData`. The
+field is omitted/`null` when an item has no image.
+
+The Slickdeals importer (`scripts/import_slickdeals.py`) produces these from each
+deal's RSS thumbnail. It needs Pillow:
+
+```bash
+pip install Pillow
+```
+
+Without Pillow the importer still runs — it just skips thumbnails.
+
 ## Package manager
 
 Examples use `npm`. Swap in `pnpm` or `bun` freely — `package.json`

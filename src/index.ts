@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
 import { ZodError } from "zod";
 import health from "./routes/health";
@@ -11,6 +12,19 @@ export type Env = {
 };
 
 const app = new Hono<{ Bindings: Env }>();
+
+// Allow browser/WebView clients (e.g. the Even G2 glasses app) to read the
+// feed cross-origin. Registered before routes so the OPTIONS preflight is
+// answered here without hitting per-route auth.
+app.use(
+  "*",
+  cors({
+    origin: "*",
+    allowMethods: ["GET", "POST", "OPTIONS"],
+    allowHeaders: ["Content-Type", "X-API-Key", "Authorization"],
+    maxAge: 86400,
+  }),
+);
 
 app.route("/", health);
 app.route("/", news);

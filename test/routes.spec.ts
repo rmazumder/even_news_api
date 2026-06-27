@@ -18,6 +18,7 @@ beforeAll(async () => {
       url TEXT NOT NULL,
       source TEXT NOT NULL,
       category TEXT NOT NULL,
+      thumbnail TEXT,
       published_at TEXT NOT NULL,
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );`,
@@ -43,6 +44,32 @@ describe("unknown routes", () => {
       error: "not_found",
       message: expect.stringContaining("No route"),
     });
+  });
+});
+
+describe("CORS", () => {
+  it("answers the OPTIONS preflight with permissive headers (no auth)", async () => {
+    const res = await SELF.fetch("https://x/news", {
+      method: "OPTIONS",
+      headers: {
+        Origin: "https://glasses.local",
+        "Access-Control-Request-Method": "GET",
+        "Access-Control-Request-Headers": "x-api-key",
+      },
+    });
+    expect(res.status).toBe(204);
+    expect(res.headers.get("access-control-allow-origin")).toBe("*");
+    expect(res.headers.get("access-control-allow-headers")?.toLowerCase()).toContain(
+      "x-api-key",
+    );
+  });
+
+  it("includes Access-Control-Allow-Origin on GET /news", async () => {
+    const res = await SELF.fetch("https://x/news", {
+      headers: { Origin: "https://glasses.local" },
+    });
+    expect(res.status).toBe(200);
+    expect(res.headers.get("access-control-allow-origin")).toBe("*");
   });
 });
 
@@ -154,6 +181,23 @@ describe("POST /news", () => {
     const row = await get.json<any>();
     expect(row.title).toBe("A");
     expect(row.category).toBe("tech"); // normalized
+    expect(row.thumbnail).toBeNull(); // omitted on input -> null
+  });
+
+  it("round-trips a base64 thumbnail and rejects non-base64", async () => {
+    const thumbnail = "EjRWeBI0Vng="; // packed 4-bit pixel bytes, base64
+    const res = await postNews({ ...valid, thumbnail }, { Authorization: `Bearer ${KEY}` });
+    expect(res.status).toBe(201);
+    const { ids } = await res.json<any>();
+
+    const row = await (await SELF.fetch(`https://x/news/${ids[0]}`)).json<any>();
+    expect(row.thumbnail).toBe(thumbnail);
+
+    const bad = await postNews(
+      { ...valid, thumbnail: "not base64!!" },
+      { Authorization: `Bearer ${KEY}` },
+    );
+    expect(bad.status).toBe(400);
   });
 
   it("inserts an array with correct key (X-API-Key)", async () => {

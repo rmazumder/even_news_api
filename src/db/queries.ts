@@ -5,6 +5,7 @@ export type NewsRow = {
   url: string;
   source: string;
   category: string;
+  thumbnail: string | null;
   published_at: string;
   created_at: string;
 };
@@ -14,16 +15,18 @@ export type CategoryCount = { category: string; count: number };
 // ---------------------------------------------------------------------------
 // insertNews
 // ---------------------------------------------------------------------------
-type NewRow = Omit<NewsRow, "created_at">;
+// thumbnail is optional on input (callers without an image omit it); the column
+// is nullable, so we coerce a missing value to NULL at bind time.
+type NewRow = Omit<NewsRow, "created_at" | "thumbnail"> & { thumbnail?: string | null };
 
 export async function insertNews(db: D1Database, rows: NewRow[]): Promise<void> {
   if (rows.length === 0) return;
   const stmt = db.prepare(
-    `INSERT INTO news (id, title, body, url, source, category, published_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO news (id, title, body, url, source, category, thumbnail, published_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   const batch = rows.map((r) =>
-    stmt.bind(r.id, r.title, r.body, r.url, r.source, r.category, r.published_at),
+    stmt.bind(r.id, r.title, r.body, r.url, r.source, r.category, r.thumbnail ?? null, r.published_at),
   );
   await db.batch(batch);
 }
@@ -34,7 +37,7 @@ export async function insertNews(db: D1Database, rows: NewRow[]): Promise<void> 
 export async function getNewsById(db: D1Database, id: string): Promise<NewsRow | null> {
   const row = await db
     .prepare(
-      "SELECT id, title, body, url, source, category, published_at, created_at FROM news WHERE id = ?",
+      "SELECT id, title, body, url, source, category, thumbnail, published_at, created_at FROM news WHERE id = ?",
     )
     .bind(id)
     .first<NewsRow>();
@@ -54,7 +57,7 @@ export async function listNews(db: D1Database, q: ListInput): Promise<ListResult
 
   const itemsStmt = db
     .prepare(
-      `SELECT id, title, body, url, source, category, published_at, created_at
+      `SELECT id, title, body, url, source, category, thumbnail, published_at, created_at
        FROM news ${where}
        ORDER BY published_at DESC, id DESC
        LIMIT ? OFFSET ?`,
